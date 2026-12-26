@@ -64,6 +64,17 @@ pub(crate) enum ContributionKind {
 }
 
 impl Rates {
+    pub(crate) fn total_contribution(&self, active_months: &[bool; 12]) -> f64 {
+        [
+            ContributionKind::Member,
+            ContributionKind::Society,
+            ContributionKind::Union,
+        ]
+        .into_iter()
+        .map(|kind| self.contribution(active_months, kind))
+        .sum()
+    }
+
     pub(crate) fn contribution(&self, active_months: &[bool; 12], kind: ContributionKind) -> f64 {
         active_months
             .iter()

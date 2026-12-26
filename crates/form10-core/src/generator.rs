@@ -6,6 +6,7 @@ use crate::model::{ContributionKind, Rates, Settings, SourceData};
 
 const DATA_START_ROW: u32 = 10;
 const MONTH_START_COLUMN: u16 = 9;
+const MEMBER_TOTAL_COLUMN: u16 = MONTH_START_COLUMN + 12;
 
 pub(crate) fn generate_form10(
     source: &SourceData,
@@ -66,25 +67,42 @@ fn write_sheet(
     worksheet
         .set_column_range_width(9, 20, 5.0)
         .map_err(display_error)?;
+    worksheet
+        .set_column_width(MEMBER_TOTAL_COLUMN, 12.0)
+        .map_err(display_error)?;
 
     worksheet
-        .merge_range(0, 0, 0, 20, "FORM-10", &title)
+        .merge_range(0, 0, 0, MEMBER_TOTAL_COLUMN, "FORM-10", &title)
         .map_err(display_error)?;
     worksheet
         .merge_range(
             1,
             0,
             1,
-            20,
+            MEMBER_TOTAL_COLUMN,
             "(Register to be Maintained by the Society)",
             &subtitle,
         )
         .map_err(display_error)?;
     worksheet
-        .merge_range(2, 0, 2, 20, "Personal Details of Subscriber", &subtitle)
+        .merge_range(
+            2,
+            0,
+            2,
+            MEMBER_TOTAL_COLUMN,
+            "Personal Details of Subscriber",
+            &subtitle,
+        )
         .map_err(display_error)?;
     worksheet
-        .merge_range(3, 0, 3, 20, &period_label(source, settings), &subtitle)
+        .merge_range(
+            3,
+            0,
+            3,
+            MEMBER_TOTAL_COLUMN,
+            &period_label(source, settings),
+            &subtitle,
+        )
         .map_err(display_error)?;
 
     write_metadata(
@@ -139,6 +157,16 @@ fn write_sheet(
             8,
             20,
             "Whether Subscription Paid for the month",
+            &centered_bold,
+        )
+        .map_err(display_error)?;
+    worksheet
+        .merge_range(
+            8,
+            MEMBER_TOTAL_COLUMN,
+            9,
+            MEMBER_TOTAL_COLUMN,
+            "Total",
             &centered_bold,
         )
         .map_err(display_error)?;
@@ -252,6 +280,18 @@ fn write_sheet(
                     .map_err(display_error)?;
             }
         }
+
+        let member_total = settings
+            .rates
+            .total_contribution(&source.active_months_for(member));
+        write_sum_formula(
+            worksheet,
+            (row, MEMBER_TOTAL_COLUMN),
+            (row, 3),
+            (row, 5),
+            member_total,
+            &total_format,
+        )?;
     }
 
     let total_row = DATA_START_ROW + source.members.len() as u32;
@@ -281,15 +321,14 @@ fn write_sheet(
                 _ => unreachable!(),
             })
             .sum();
-        let formula = Formula::new(format!(
-            "=SUM({}:{})",
-            cell_reference(DATA_START_ROW, column),
-            cell_reference(total_row - 1, column)
-        ))
-        .set_result(format_rate(cached_result));
-        worksheet
-            .write_formula_with_format(total_row, column, formula, &total_format)
-            .map_err(display_error)?;
+        write_sum_formula(
+            worksheet,
+            (total_row, column),
+            (DATA_START_ROW, column),
+            (total_row - 1, column),
+            cached_result,
+            &total_format,
+        )?;
     }
     worksheet
         .write_with_format(total_row, 6, 0, &total_format)
@@ -299,6 +338,23 @@ fn write_sheet(
             .write_blank(total_row, column, &total_format)
             .map_err(display_error)?;
     }
+    let grand_total: f64 = source
+        .members
+        .iter()
+        .map(|member| {
+            settings
+                .rates
+                .total_contribution(&source.active_months_for(member))
+        })
+        .sum();
+    write_sum_formula(
+        worksheet,
+        (total_row, MEMBER_TOTAL_COLUMN),
+        (DATA_START_ROW, MEMBER_TOTAL_COLUMN),
+        (total_row - 1, MEMBER_TOTAL_COLUMN),
+        grand_total,
+        &total_format,
+    )?;
 
     Ok(())
 }
@@ -315,7 +371,7 @@ fn write_metadata(
         .merge_range(row, 0, row, 2, label, label_format)
         .map_err(display_error)?;
     worksheet
-        .merge_range(row, 3, row, 20, value, value_format)
+        .merge_range(row, 3, row, MEMBER_TOTAL_COLUMN, value, value_format)
         .map_err(display_error)?;
     Ok(())
 }
@@ -355,6 +411,26 @@ fn write_contribution_formula(
     ));
     worksheet
         .write_formula_with_format(row, column, formula, format)
+        .map_err(display_error)?;
+    Ok(())
+}
+
+fn write_sum_formula(
+    worksheet: &mut Worksheet,
+    cell: (u32, u16),
+    first: (u32, u16),
+    last: (u32, u16),
+    cached_result: f64,
+    format: &Format,
+) -> Result<(), String> {
+    let formula = Formula::new(format!(
+        "=SUM({}:{})",
+        cell_reference(first.0, first.1),
+        cell_reference(last.0, last.1)
+    ))
+    .set_result(format_rate(cached_result));
+    worksheet
+        .write_formula_with_format(cell.0, cell.1, formula, format)
         .map_err(display_error)?;
     Ok(())
 }
