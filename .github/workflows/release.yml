@@ -27,7 +27,7 @@ jobs:
             os: macos-latest
             artifact: macos-installer
           - name: Linux
-            os: ubuntu-24.04
+            os: ubuntu-latest
             artifact: linux-packages
 
     steps:
