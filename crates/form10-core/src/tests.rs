@@ -497,6 +497,11 @@ fn export_generates_expected_workbook() {
     let styles_xml = read_zip_entry(&output_path, "xl/styles.xml");
     assert!(sheet_xml.contains("(COUNTIF(J11:S11,\"Y\")*1)+(COUNTIF(T11:U11,\"Y\")*10)"));
     assert!(sheet_xml.contains("SUM(D11:D12)"));
+    assert!(sheet_xml.contains("<f>SUM(D11:F11)</f><v>44</v>"));
+    assert!(sheet_xml.contains("<f>SUM(D12:F12)</f><v>2</v>"));
+    assert!(sheet_xml.contains("<f>SUM(V11:V12)</f><v>46</v>"));
+    assert!(sheet_xml.contains("<mergeCell ref=\"V9:V10\"/>"));
+    assert!(sheet_xml.contains("<mergeCell ref=\"A1:V1\"/>"));
     assert!(sheet_xml.contains("<pageSetup"));
     assert!(sheet_xml.contains("paperSize=\"5\""));
     assert!(sheet_xml.contains("orientation=\"landscape\""));
