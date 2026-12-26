@@ -14,7 +14,7 @@ body = """
 {% for group, commits in commits | group_by(attribute="group") -%}
 ### {{ group }}
 {% for commit in commits -%}
-- {{ commit.message | upper_first }}
+- {{ commit.message | split(pat="\n") | first | trim | upper_first }}
 {% endfor %}
 {% endfor -%}
 """
@@ -29,6 +29,9 @@ conventional_commits = false
 filter_unconventional = false
 tag_pattern = "^v[0-9].*$"
 commit_parsers = [
+  { message = "^Update changelog for", skip = true },
+  { message = "^chore: release", skip = true },
+  { message = "^Merge ", skip = true },
   { message = "^[Aa]dd", group = "Added" },
   { message = "^[Ff]ix", group = "Fixed" },
   { message = "^[Ii]mprove", group = "Changed" },

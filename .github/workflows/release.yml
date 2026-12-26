@@ -89,7 +89,7 @@ jobs:
         run: git-cliff --current --strip all --output release-notes.md
 
       - name: Update changelog
-        run: git-cliff --current --output CHANGELOG.md
+        run: git-cliff --output CHANGELOG.md
 
       - name: Commit changelog
         run: |
