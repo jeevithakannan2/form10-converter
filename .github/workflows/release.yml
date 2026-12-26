@@ -24,7 +24,7 @@ jobs:
             os: windows-latest
             artifact: windows-installers
           - name: macOS
-            os: macos-14
+            os: macos-latest
             artifact: macos-installer
           - name: Linux
             os: ubuntu-24.04
