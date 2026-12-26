@@ -139,7 +139,7 @@ fn write_sheet(
     )?;
 
     worksheet
-        .write_with_format(8, 0, "S", &centered_bold)
+        .merge_range(8, 0, 9, 0, "S.No", &centered_bold)
         .map_err(display_error)?;
     worksheet
         .merge_range(8, 1, 8, 2, "Subscriber", &centered_bold)
@@ -172,7 +172,6 @@ fn write_sheet(
         .map_err(display_error)?;
 
     let headers = vec![
-        "No".to_owned(),
         "Code No".to_owned(),
         "Name".to_owned(),
         format_rate_header(
@@ -211,7 +210,7 @@ fn write_sheet(
     ];
     for (column, header) in headers.iter().enumerate() {
         worksheet
-            .write_with_format(9, column as u16, header, &centered_bold)
+            .write_with_format(9, column as u16 + 1, header, &centered_bold)
             .map_err(display_error)?;
     }
 
